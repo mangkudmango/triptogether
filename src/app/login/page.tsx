@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { pendingInvite } from "@/lib/invite";
 import { needsPassword, signIn, USERNAME_PATTERN } from "@/lib/session";
 
 export default function LoginPage() {
@@ -29,7 +30,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const message = await signIn(username, password, isNew);
-      if (!message) return router.replace("/");
+      if (!message) return router.replace(pendingInvite() ? "/join" : "/");
       setError(message);
     } catch {
       setError("เข้าใช้งานไม่ได้ เช็กอินเทอร์เน็ต หรือปิดโหมดส่วนตัวแล้วลองใหม่");

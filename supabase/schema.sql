@@ -99,3 +99,17 @@ grant select on public.profiles to authenticated;
 grant select, insert, update, delete on public.trips to authenticated;
 revoke execute on function public.username_exists(text) from public, anon;
 grant execute on function public.username_exists(text) to authenticated;
+
+-- เข้าร่วมทริปด้วยลิงก์ชวน: ต้องล็อกอินและมีรหัสตรงกับทริป
+create or replace function public.join_trip(trip_id text, code text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me text := public.my_username();
+begin
+  if me is null or not exists (select 1 from public.trips t where t.id = trip_id and t.data ->> 'inviteCode' = code) then
+    raise exception 'invalid invite';
+  end if;
+  update public.trips t set data = jsonb_set(t.data, '{memberUsernames}', (t.data -> 'memberUsernames') || to_jsonb(me))
+    where t.id = trip_id and t.data ->> 'inviteCode' = code and not (me = any (t.members));
+end $$;
+revoke execute on function public.join_trip(text, text) from public, anon;
+grant execute on function public.join_trip(text, text) to authenticated;

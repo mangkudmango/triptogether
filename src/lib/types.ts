@@ -55,6 +55,7 @@ export interface Trip {
   preferences: Record<Username, Preference>;
   days: DayPlan[];
   checklist: ChecklistItem[];
+  inviteCode?: string; // ใครมีลิงก์ที่มีรหัสนี้ เข้าร่วมทริปได้
   planNote?: string; // มีค่าเมื่อแผนเป็นตัวอย่าง ไม่ได้มาจาก AI
   createdAt: string;
 }

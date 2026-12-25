@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { repo } from "@/lib/data";
 import { thb } from "@/lib/format";
+import { inviteLink } from "@/lib/invite";
 import { needsPassword } from "@/lib/session";
 import { isApproved } from "@/lib/trip";
 import type { Preference, Trip } from "@/lib/types";
@@ -18,8 +19,9 @@ export default function Page() {
     <TripScreen>
       {({ trip, update, canEdit, username }) => (
         <>
-          <Header title="สมาชิก & โหวต" back={`/trips/${trip.id}`} />
+          <Header title="ชวนเพื่อน & โหวต" back={`/trips/${trip.id}`} />
           <main className="flex flex-col gap-4 px-5 pb-6">
+            {canEdit && needsPassword && <InviteByLink trip={trip} update={update} />}
             {canEdit && <Invite trip={trip} add={(name) => update((t) => ({ ...t, memberUsernames: [...new Set([...t.memberUsernames, name])] }))} />}
             <section>
               <h2 className="mb-1 text-xs font-bold text-muted-foreground">สมาชิกในทริป ({trip.memberUsernames.length})</h2>
@@ -57,6 +59,36 @@ export default function Page() {
         </>
       )}
     </TripScreen>
+  );
+}
+
+function InviteByLink({ trip, update }: { trip: Trip; update: (change: (t: Trip) => Trip) => void }) {
+  const [message, setMessage] = useState("");
+  const [link, setLink] = useState("");
+
+  async function share(renew: boolean) {
+    const fresh = crypto.randomUUID();
+    const code = renew ? fresh : (trip.inviteCode ?? fresh);
+    if (code !== trip.inviteCode) update((t) => ({ ...t, inviteCode: renew ? fresh : (t.inviteCode ?? fresh) }));
+    const url = inviteLink({ trip: trip.id, code, name: trip.name });
+    setLink(url);
+    try {
+      await navigator.clipboard.writeText(url);
+      setMessage(renew ? "คัดลอกลิงก์ใหม่แล้ว ลิงก์เก่าใช้ไม่ได้" : "คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย");
+    } catch {
+      setMessage("กดค้างที่ลิงก์ด้านล่างเพื่อคัดลอก");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-input bg-secondary p-4">
+      <h2 className="text-sm font-bold text-secondary-foreground">ชวนเพื่อนด้วยลิงก์</h2>
+      <p className="text-[11px] text-muted-foreground">เพื่อนที่ยังไม่มีบัญชี กดลิงก์ สมัคร แล้วเข้าทริปได้เลย ใครมีลิงก์ก็เข้าร่วมและแก้ทริปได้</p>
+      <Button onClick={() => share(false)}>คัดลอกลิงก์ชวนเพื่อน</Button>
+      {link && <input readOnly aria-label="ลิงก์ชวนเพื่อน" value={link} onFocus={(e) => e.target.select()} className="rounded-lg border bg-card p-2 text-xs" />}
+      <p aria-live="polite" className="text-[11px] text-muted-foreground">{message}</p>
+      {trip.inviteCode && <button type="button" onClick={() => share(true)} className="py-1 text-[11px] font-semibold text-primary">ยกเลิกลิงก์เก่า แล้วสร้างใหม่</button>}
+    </div>
   );
 }
 

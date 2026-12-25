@@ -26,7 +26,7 @@ export default function Page() {
               <Card className="p-4">
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>{tripDateRange(trip)} · {trip.days.length} วัน · {trip.destination}</span>
-                  <Link href={`/trips/${trip.id}/members`} className="rounded-full bg-secondary px-3 py-1.5 font-semibold whitespace-nowrap text-secondary-foreground">สมาชิก {trip.memberUsernames.length}</Link>
+                  <Link href={`/trips/${trip.id}/members`} className="rounded-full bg-secondary px-3 py-1.5 font-semibold whitespace-nowrap text-secondary-foreground">+ ชวนเพื่อน · {trip.memberUsernames.length} คน</Link>
                 </div>
                 <div className="mt-3 flex items-end justify-between text-xs text-muted-foreground">
                   <div>แผนนี้ (ทั้งกลุ่ม)<div className="text-lg font-extrabold text-destructive">{thb(planned)}</div></div>
