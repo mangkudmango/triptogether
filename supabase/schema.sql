@@ -90,8 +90,12 @@ create policy "members update trips" on public.trips for update to authenticated
   using (public.my_username() = any (members))
   with check (public.my_username() = any (members));
 
+drop policy if exists "owner deletes trips" on public.trips;
+create policy "owner deletes trips" on public.trips for delete to authenticated
+  using (owner = public.my_username());
+
 revoke all on public.profiles, public.trips from anon, authenticated;
 grant select on public.profiles to authenticated;
-grant select, insert, update on public.trips to authenticated;
+grant select, insert, update, delete on public.trips to authenticated;
 revoke execute on function public.username_exists(text) from public, anon;
 grant execute on function public.username_exists(text) to authenticated;

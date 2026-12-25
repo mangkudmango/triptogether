@@ -31,7 +31,7 @@ function NewTrip({ username }: { username: string }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!form.name.trim() || !form.destination.trim()) return setError("กรอกชื่อทริปและจุดหมาย");
+    if (!form.name.trim() || !form.destination.trim()) return setError("กรอกชื่อทริปและสถานที่ที่จะไป");
     const dayCount = fixed ? Math.round((Date.parse(form.end) - Date.parse(form.start)) / DAY) + 1 : null;
     if (fixed && !(dayCount! >= 1 && dayCount! <= 14)) return setError("เลือกวันไปและวันกลับ (ไม่เกิน 14 วัน)");
     const budgetThb = Number(form.budget) > 0 ? Number(form.budget) : null;
@@ -75,11 +75,11 @@ function NewTrip({ username }: { username: string }) {
         <form onSubmit={submit} noValidate className="flex flex-col gap-3 px-5 pb-6">
           <label htmlFor="name" className={label}>ชื่อทริป</label>
           <Input {...bind("name")} placeholder="เช่น ทริปอิตาลี" />
-          <label htmlFor="destination" className={label}>จุดหมาย</label>
-          <Input {...bind("destination")} placeholder="เช่น โรม, ฟลอเรนซ์" />
+          <label htmlFor="destination" className={label}>ไปเที่ยวที่ไหน</label>
+          <Input {...bind("destination")} placeholder="ชื่อเมืองหรือประเทศ เช่น ฉงชิ่ง, ญี่ปุ่น" />
           <span className={label}>วันเดินทาง</span>
           <div className="flex rounded-xl bg-muted p-1">
-            {[[true, "กำหนดวันแล้ว"], [false, "ยังไม่กำหนด · ให้ AI คิด"]].map(([v, text]) => (
+            {[[true, "กำหนดวันแล้ว"], [false, "ยังไม่รู้ · ให้ AI คิดให้"]].map(([v, text]) => (
               <button type="button" key={String(v)} aria-pressed={fixed === v} onClick={() => setFixed(v as boolean)} className={cn("flex-1 rounded-lg p-2.5 text-xs text-muted-foreground", fixed === v && "bg-card font-bold text-secondary-foreground shadow-sm")}>{text as string}</button>
             ))}
           </div>
@@ -93,10 +93,10 @@ function NewTrip({ username }: { username: string }) {
           <Input {...bind("budget")} type="number" inputMode="numeric" min="0" placeholder="เช่น 12000" />
           <span className={label}>สไตล์การเที่ยว</span>
           <StyleChips value={styles} onChange={setStyles} />
-          <label htmlFor="wishes" className={label}>สิ่งที่อยากทำ (ไม่บังคับ)</label>
-          <Input {...bind("wishes")} placeholder="เช่น อยากดูพระอาทิตย์ตก" />
-          <label htmlFor="accessCode" className={label}>รหัสกลุ่มสำหรับ AI (ไม่บังคับ)</label>
-          <Input {...bind("accessCode")} autoComplete="off" placeholder="เว้นว่าง = ใช้แผนตัวอย่าง" />
+          <label htmlFor="wishes" className={label}>อยากทำอะไรที่นั่น (ไม่ใส่ก็ได้)</label>
+          <Input {...bind("wishes")} placeholder="เช่น ดูหมีแพนด้า, กินหม้อไฟ" />
+          <label htmlFor="accessCode" className={label}>รหัสเปิดใช้ AI (ถามจากเจ้าของเว็บ)</label>
+          <Input {...bind("accessCode")} autoComplete="off" placeholder="ถ้าไม่ใส่ จะได้แค่แผนตัวอย่าง" />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy}><Sparkles />{busy ? "กำลังร่างแผน…" : "ให้ AI ช่วยร่างแผน"}</Button>
         </form>

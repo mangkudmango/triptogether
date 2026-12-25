@@ -81,7 +81,7 @@ async function askAi(prompt: string): Promise<string> {
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Partial<Brief> | null;
   if (!body || typeof body.destination !== "string" || !body.destination.trim()) {
-    return Response.json({ error: "ต้องระบุจุดหมาย" }, { status: 400 });
+    return Response.json({ error: "ต้องระบุสถานที่ที่จะไป" }, { status: 400 });
   }
   const destination = body.destination.trim().slice(0, 100);
   const dayCount = body.dayCount ? Math.min(Math.max(Math.trunc(body.dayCount), 1), 14) : null;
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
   // เรียก AI จริงเมื่อมีทั้ง key และรหัสกลุ่ม กันคนนอกใช้เครดิตของคุณ
   const { GEMINI_API_KEY, ANTHROPIC_API_KEY, AI_ACCESS_CODE: code } = process.env;
   if (!(GEMINI_API_KEY || ANTHROPIC_API_KEY) || !code) return sample("ยังไม่ได้ตั้งค่า AI");
-  if (body.accessCode !== code) return sample("รหัสกลุ่มไม่ถูกต้อง");
+  if (body.accessCode !== code) return sample("รหัสเปิดใช้ AI ไม่ถูกต้อง");
 
   try {
     const brief = {

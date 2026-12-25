@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { DeleteDay } from "@/components/delete-day";
+import { DeleteTrip } from "@/components/delete-trip";
 import { Header, TripScreen } from "@/components/trip-screen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,7 +14,7 @@ import { budgetTotal, dayCost, DAY_COLORS, isApproved, newId, plannedTotal, remo
 export default function Page() {
   return (
     <TripScreen>
-      {({ trip, update, canEdit }) => {
+      {({ trip, update, canEdit, username }) => {
         const budget = budgetTotal(trip);
         const planned = plannedTotal(trip);
         const approved = trip.days.filter((d) => isApproved(trip, d)).length;
@@ -54,6 +55,7 @@ export default function Page() {
               {canEdit && <Button variant="dashed" onClick={() => { const id = newId(); update((t) => ({ ...t, endDate: t.endDate && new Date(Date.parse(t.endDate) + 86_400_000).toISOString().slice(0, 10), days: [...t.days, { id, city: t.destination, activities: [], votes: [] }] })); }}>+ เพิ่มวัน</Button>}
               {canEdit && trip.days.length > 1 && <DeleteDay key={trip.days.length} label={`วันสุดท้าย (วันที่ ${trip.days.length})`} onConfirm={() => { const last = trip.days[trip.days.length - 1].id; update((t) => removeDay(t, last)); }} />}
               <Share url={() => shareLink(trip)} />
+              {trip.ownerUsername === username && <DeleteTrip id={trip.id} name={trip.name} username={username} />}
               <p className="text-center text-[11px] text-muted-foreground">ราคาในแผนเป็นราคาต่อคน เช่น {price(trip.days[0]?.activities[0]?.price ?? null)}</p>
             </main>
           </>

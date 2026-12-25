@@ -27,6 +27,11 @@ export function supabaseRepository(db: SupabaseClient): TripRepository {
       const { error } = await db.from("trips").insert({ id: trip.id, data: trip });
       if (error) throw error;
     },
+    async deleteTrip(id) {
+      const { data, error } = await db.from("trips").delete().eq("id", id).select("id");
+      if (error) throw error;
+      if (!data.length) throw new Error("ลบไม่ได้");
+    },
     async updateTrip(id, change) {
       // ถ้ามีคนแก้ตัดหน้า (version เปลี่ยน) ให้อ่านใหม่แล้วใส่การแก้ไขซ้ำ
       for (let attempt = 0; attempt < 5; attempt++) {

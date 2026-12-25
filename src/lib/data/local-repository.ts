@@ -47,6 +47,12 @@ export const localRepository: TripRepository = {
     db.trips = [...db.trips, trip];
     write(db);
   },
+  async deleteTrip(id, actor) {
+    const db = read();
+    if (!db || db.trips.find((t) => t.id === id)?.ownerUsername !== actor) throw new Error("ลบได้เฉพาะเจ้าของทริป");
+    db.trips = db.trips.filter((t) => t.id !== id);
+    write(db);
+  },
   async updateTrip(id, change, actor) {
     const db = read();
     const existing = db?.trips.find((t) => t.id === id);

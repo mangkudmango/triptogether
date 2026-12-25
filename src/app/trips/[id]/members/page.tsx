@@ -69,16 +69,16 @@ function Invite({ trip, add }: { trip: Trip; add: (name: string) => void }) {
     if (trip.memberUsernames.includes(n)) return setMessage("อยู่ในทริปแล้ว");
     const found = await repo.userExists(n).catch(() => null);
     if (found === null) return setMessage("เช็กชื่อไม่สำเร็จ ลองอีกครั้ง");
-    if (!found) return setMessage(needsPassword ? "ยังไม่มี username นี้ ให้เพื่อนสมัครก่อน" : "ยังไม่มี username นี้ ให้เพื่อนเข้าใช้งานในเครื่องนี้ก่อน");
+    if (!found) return setMessage(needsPassword ? "ยังไม่มีชื่อนี้ ให้เพื่อนสมัครก่อน" : "ยังไม่มีชื่อนี้ ให้เพื่อนเข้าใช้งานในเครื่องนี้ก่อน");
     add(n);
     setName("");
     setMessage(`เพิ่ม ${n} แล้ว`);
   }
   return (
     <form onSubmit={submit} className="rounded-2xl border border-input bg-secondary p-4">
-      <label htmlFor="invite" className="text-sm font-bold text-secondary-foreground">เพิ่มเพื่อนด้วย username</label>
+      <label htmlFor="invite" className="text-sm font-bold text-secondary-foreground">เพิ่มเพื่อนด้วยชื่อที่เขาใช้ในแอป</label>
       <div className="mt-2 flex gap-2"><Input id="invite" value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="none" placeholder="เช่น bow" /><Button type="submit">เพิ่ม</Button></div>
-      <p aria-live="polite" className="mt-2 text-[11px] text-muted-foreground">{message || "แก้ไขทริปได้เฉพาะคนที่มี username ในแอป"}</p>
+      <p aria-live="polite" className="mt-2 text-[11px] text-muted-foreground">{message || "เพื่อนต้องสมัครในเว็บนี้ก่อน ถึงจะเพิ่มได้"}</p>
     </form>
   );
 }

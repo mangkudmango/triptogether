@@ -7,6 +7,8 @@ export interface TripRepository {
   getTrip(id: string): Promise<Trip | null>;
   createTrip(trip: Trip, actor: Username): Promise<void>;
   /** อ่านข้อมูลล่าสุด แล้วค่อยใส่การแก้ไข เพื่อไม่ทับของที่เพื่อนเพิ่งแก้ (change ต้องให้ผลเหมือนเดิมเมื่อเรียกซ้ำ) */
+  /** ลบได้เฉพาะเจ้าของทริป */
+  deleteTrip(id: string, actor: Username): Promise<void>;
   updateTrip(id: string, change: (t: Trip) => Trip, actor: Username): Promise<Trip>;
 }
 

@@ -19,7 +19,7 @@ export default function LoginPage() {
     event.preventDefault();
     const username = value.trim().toLowerCase();
     if (!USERNAME_PATTERN.test(username)) {
-      setError("ใช้ a–z, 0–9, _ หรือ . ความยาว 2–20 ตัว");
+      setError("ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข _ หรือจุด ยาว 2–20 ตัว");
       return;
     }
     if (needsPassword && password.length < 6) {
@@ -43,7 +43,7 @@ export default function LoginPage() {
       <Logo />
       <p className="mt-3 mb-9 text-center text-sm text-muted-foreground">วางแผนทริปกับเพื่อน ๆ ในที่เดียว</p>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <label htmlFor="username" className="text-xs font-semibold text-muted-foreground">ชื่อผู้ใช้ (username)</label>
+        <label htmlFor="username" className="text-xs font-semibold text-muted-foreground">ชื่อที่ใช้ในแอป</label>
         <Input
           id="username"
           value={value}
@@ -55,12 +55,12 @@ export default function LoginPage() {
           aria-invalid={!!error}
           aria-describedby={error ? "username-hint username-error" : "username-hint"}
         />
-        <p id="username-hint" className="text-[11px] text-muted-foreground">ใช้ a–z, 0–9, _ หรือจุด ยาว 2–20 ตัว (จุดห้ามอยู่หน้า ท้าย หรือติดกัน)</p>
+        <p id="username-hint" className="text-[11px] text-muted-foreground">ใช้ตัวอักษรอังกฤษหรือตัวเลข 2–20 ตัว ห้ามเว้นวรรค เช่น mango99</p>
         {needsPassword && (
           <>
             <label htmlFor="password" className="text-xs font-semibold text-muted-foreground">รหัสผ่าน</label>
             <Input id="password" type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} autoComplete={isNew ? "new-password" : "current-password"} aria-describedby="password-hint" />
-            <p id="password-hint" className="text-[11px] text-muted-foreground">อย่างน้อย 6 ตัว{isNew && " · ยังไม่มีปุ่มลืมรหัสผ่าน จดเก็บไว้ด้วย"}</p>
+            <p id="password-hint" className="text-[11px] text-muted-foreground">ตั้งอย่างน้อย 6 ตัว จะเป็นตัวเลขหรือตัวอักษรก็ได้{isNew && " · ยังไม่มีปุ่มลืมรหัสผ่าน จดเก็บไว้ด้วย"}</p>
           </>
         )}
         {error && <p id="username-error" role="alert" className="text-xs text-destructive">{error}</p>}
