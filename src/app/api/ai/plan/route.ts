@@ -44,17 +44,24 @@ async function askAi(prompt: string): Promise<string> {
 
   if (GEMINI_API_KEY) {
     const base = process.env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com";
-    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-    const res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": GEMINI_API_KEY, "content-type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json" },
-      }),
-      signal,
+    // รุ่นหลักไม่ว่าง (503/429) ให้ลองรุ่นสำรองที่ใช้ฟรีได้เหมือนกัน
+    const models = [...new Set([process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])];
+    const body = JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json" },
     });
+    let res!: Response;
+    for (const model of models) {
+      res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": GEMINI_API_KEY, "content-type": "application/json" },
+        body,
+        signal,
+      });
+      if (res.ok || ![404, 429, 500, 503].includes(res.status)) break;
+      console.warn(`Gemini ${model}: ${res.status}`);
+    }
     if (!res.ok) throw new Error(`AI ${res.status}`);
     const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
     return (data.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
