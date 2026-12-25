@@ -37,6 +37,40 @@ function parsePlan(text: string): DayPlan[] {
   return days;
 }
 
+/** ใช้ Gemini ถ้ามี key ของ Gemini ไม่งั้นใช้ Anthropic แล้วคืนข้อความคำตอบ */
+async function askAi(prompt: string): Promise<string> {
+  const { GEMINI_API_KEY, ANTHROPIC_API_KEY, AI_MODEL } = process.env;
+  const signal = AbortSignal.timeout(55_000);
+
+  if (GEMINI_API_KEY) {
+    const base = process.env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com";
+    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    const res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": GEMINI_API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+      signal,
+    });
+    if (!res.ok) throw new Error(`AI ${res.status}`);
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+    return (data.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+  }
+
+  const res = await fetch(`${process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com"}/v1/messages`, {
+    method: "POST",
+    headers: { "x-api-key": ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: AI_MODEL || "claude-haiku-5-5", max_tokens: 8000, system: SYSTEM, messages: [{ role: "user", content: prompt }] }),
+    signal,
+  });
+  if (!res.ok) throw new Error(`AI ${res.status}`);
+  const data = (await res.json()) as { content: { type: string; text?: string }[] };
+  return data.content.filter((c) => c.type === "text").map((c) => c.text).join("");
+}
+
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Partial<Brief> | null;
   if (!body || typeof body.destination !== "string" || !body.destination.trim()) {
@@ -47,8 +81,8 @@ export async function POST(request: Request) {
   const sample = (reason: string) => Response.json({ source: "sample", reason, days: makeSamplePlan(destination, dayCount ?? 3) });
 
   // เรียก AI จริงเมื่อมีทั้ง key และรหัสกลุ่ม กันคนนอกใช้เครดิตของคุณ
-  const { ANTHROPIC_API_KEY: key, AI_ACCESS_CODE: code } = process.env;
-  if (!key || !code) return sample("ยังไม่ได้ตั้งค่า AI");
+  const { GEMINI_API_KEY, ANTHROPIC_API_KEY, AI_ACCESS_CODE: code } = process.env;
+  if (!(GEMINI_API_KEY || ANTHROPIC_API_KEY) || !code) return sample("ยังไม่ได้ตั้งค่า AI");
   if (body.accessCode !== code) return sample("รหัสกลุ่มไม่ถูกต้อง");
 
   try {
@@ -59,18 +93,9 @@ export async function POST(request: Request) {
       styles: (body.styles ?? []).slice(0, 10),
       wishes: String(body.wishes ?? "").slice(0, 500),
     };
-    const res = await fetch(`${process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com"}/v1/messages`, {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: process.env.AI_MODEL || "claude-haiku-5-5", max_tokens: 8000, system: SYSTEM, messages: [{ role: "user", content: JSON.stringify(brief) }] }),
-      signal: AbortSignal.timeout(55_000),
-    });
-    if (!res.ok) throw new Error(`AI ${res.status}`);
-    const data = (await res.json()) as { content: { type: string; text?: string }[] };
-    const text = data.content.filter((c) => c.type === "text").map((c) => c.text).join("");
-    return Response.json({ source: "ai", days: parsePlan(text) });
+    return Response.json({ source: "ai", days: parsePlan(await askAi(JSON.stringify(brief))) });
   } catch (error) {
     console.error(error);
-    return sample("เรียก AI ไม่สำเร็จ");
+    return sample(`เรียก AI ไม่สำเร็จ${error instanceof Error && error.message.startsWith("AI ") ? ` (${error.message})` : ""}`);
   }
 }

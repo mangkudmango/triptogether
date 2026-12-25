@@ -53,12 +53,14 @@ export default function LoginPage() {
           autoComplete="username"
           spellCheck={false}
           aria-invalid={!!error}
-          aria-describedby={error ? "username-error" : undefined}
+          aria-describedby={error ? "username-hint username-error" : "username-hint"}
         />
+        <p id="username-hint" className="text-[11px] text-muted-foreground">ใช้ a–z, 0–9, _ หรือจุด ยาว 2–20 ตัว (จุดห้ามอยู่หน้า ท้าย หรือติดกัน)</p>
         {needsPassword && (
           <>
             <label htmlFor="password" className="text-xs font-semibold text-muted-foreground">รหัสผ่าน</label>
-            <Input id="password" type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} autoComplete={isNew ? "new-password" : "current-password"} />
+            <Input id="password" type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} autoComplete={isNew ? "new-password" : "current-password"} aria-describedby="password-hint" />
+            <p id="password-hint" className="text-[11px] text-muted-foreground">อย่างน้อย 6 ตัว{isNew && " · ยังไม่มีปุ่มลืมรหัสผ่าน จดเก็บไว้ด้วย"}</p>
           </>
         )}
         {error && <p id="username-error" role="alert" className="text-xs text-destructive">{error}</p>}

@@ -23,7 +23,7 @@
 
 ## ใส่ env (ภายหลัง)
 1. Vercel > โปรเจกต์ > Settings > Environment Variables
-2. เพิ่ม `ANTHROPIC_API_KEY`, `AI_ACCESS_CODE` (รหัสที่ตั้งเอง) และ `AI_MODEL` (ดู .env.example) เลือก Production + Preview
+2. เพิ่ม `GEMINI_API_KEY` (หรือ `ANTHROPIC_API_KEY`), `AI_ACCESS_CODE` (รหัสที่ตั้งเอง) และ `AI_MODEL` (ดู .env.example) เลือก Production + Preview
 3. Deployments > ··· > Redeploy
 
 ## ต่อฐานข้อมูล Supabase (ล็อกอินด้วยรหัสผ่าน + เห็นทริปเดียวกันทุกเครื่อง)
