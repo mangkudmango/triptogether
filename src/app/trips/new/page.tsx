@@ -99,6 +99,7 @@ function NewTrip({ username }: { username: string }) {
           <Input {...bind("accessCode")} autoComplete="off" placeholder="ถ้าไม่ใส่ จะได้แค่แผนตัวอย่าง" />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy}><Sparkles />{busy ? "กำลังร่างแผน…" : "ให้ AI ช่วยร่างแผน"}</Button>
+          {busy && <p role="status" className="rounded-xl bg-muted p-3 text-center text-sm font-bold text-secondary-foreground">กำลังสร้างแผน รอประมาณ 1 นาที<br />อย่าปิดหรือเปลี่ยนหน้านี้นะ</p>}
         </form>
       </div>
       <BottomNav />
