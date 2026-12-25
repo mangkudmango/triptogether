@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { StyleChips } from "@/components/style-chips";
+import { Header, TripScreen } from "@/components/trip-screen";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { repo } from "@/lib/data";
+import { thb } from "@/lib/format";
+import { isApproved } from "@/lib/trip";
+import type { Preference, Trip } from "@/lib/types";
+
+export default function Page() {
+  return (
+    <TripScreen>
+      {({ trip, update, canEdit, username }) => (
+        <>
+          <Header title="สมาชิก & โหวต" back={`/trips/${trip.id}`} />
+          <main className="flex flex-col gap-4 px-5 pb-6">
+            {canEdit && <Invite trip={trip} add={(name) => update((t) => ({ ...t, memberUsernames: [...t.memberUsernames, name] }))} />}
+            <section>
+              <h2 className="mb-1 text-xs font-bold text-muted-foreground">สมาชิกในทริป ({trip.memberUsernames.length})</h2>
+              <Card className="divide-y px-4">
+                {trip.memberUsernames.map((m) => {
+                  const p = trip.preferences[m];
+                  return (
+                    <div key={m} className="flex items-center gap-3 py-3">
+                      <div className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{m[0].toUpperCase()}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-semibold">{m}{m === trip.ownerUsername && " · เจ้าของทริป"}</div>
+                        <div className="text-[11px] text-muted-foreground">{p ? [p.budgetThb && thb(p.budgetThb), ...p.styles, p.wishes].filter(Boolean).join(" · ") || "ยังไม่ระบุความต้องการ" : "ยังไม่ระบุความต้องการ"}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </Card>
+            </section>
+            {canEdit && <MyPreference initial={trip.preferences[username]} save={(p) => update((t) => ({ ...t, preferences: { ...t.preferences, [username]: p } }))} />}
+            <section className="flex flex-col gap-2">
+              <h2 className="text-xs font-bold text-muted-foreground">สถานะการโหวตแผน</h2>
+              {trip.days.map((day, i) => {
+                const waiting = trip.memberUsernames.filter((m) => !day.votes.includes(m));
+                return (
+                  <Link key={day.id} href={`/trips/${trip.id}/days/${i + 1}`}>
+                    <Card className={`border-l-4 p-3 ${isApproved(trip, day) ? "border-l-[#10b981]" : "border-l-[#fbbf24]"}`}>
+                      <div className="flex justify-between text-sm font-semibold"><span>วันที่ {i + 1} · {day.city}</span><span className="text-xs">{isApproved(trip, day) ? "อนุมัติแล้ว" : "รออนุมัติ"}</span></div>
+                      <p className="mt-1 text-[11px] text-muted-foreground">เห็นด้วย {trip.memberUsernames.length - waiting.length}/{trip.memberUsernames.length}{waiting.length > 0 && ` · รอ ${waiting.join(", ")}`}</p>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </section>
+          </main>
+        </>
+      )}
+    </TripScreen>
+  );
+}
+
+function Invite({ trip, add }: { trip: Trip; add: (name: string) => void }) {
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const n = name.trim().toLowerCase();
+    if (trip.memberUsernames.includes(n)) return setMessage("อยู่ในทริปแล้ว");
+    if (!(await repo.listUsers()).includes(n)) return setMessage("ยังไม่มี username นี้ ให้เพื่อนเข้าใช้งานในเครื่องนี้ก่อน");
+    add(n);
+    setName("");
+    setMessage(`เพิ่ม ${n} แล้ว`);
+  }
+  return (
+    <form onSubmit={submit} className="rounded-2xl border border-input bg-secondary p-4">
+      <label htmlFor="invite" className="text-sm font-bold text-secondary-foreground">เพิ่มเพื่อนด้วย username</label>
+      <div className="mt-2 flex gap-2"><Input id="invite" value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="none" placeholder="เช่น bow" /><Button type="submit">เพิ่ม</Button></div>
+      <p aria-live="polite" className="mt-2 text-[11px] text-muted-foreground">{message || "แก้ไขทริปได้เฉพาะคนที่มี username ในแอป"}</p>
+    </form>
+  );
+}
+
+function MyPreference({ initial, save }: { initial?: Preference; save: (p: Preference) => void }) {
+  const [budget, setBudget] = useState(initial?.budgetThb?.toString() ?? "");
+  const [styles, setStyles] = useState(initial?.styles ?? []);
+  const [wishes, setWishes] = useState(initial?.wishes ?? "");
+  const [saved, setSaved] = useState(false);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save({ budgetThb: Number(budget) > 0 ? Number(budget) : null, styles, wishes: wishes.trim() }); setSaved(true); }} onChange={() => setSaved(false)}>
+      <Card className="flex flex-col gap-2 p-4">
+        <h2 className="text-sm font-bold">ความต้องการของฉัน</h2>
+        <Input aria-label="งบต่อคน (บาท)" type="number" min="0" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="งบต่อคน (บาท)" />
+        <StyleChips value={styles} onChange={(v) => { setStyles(v); setSaved(false); }} />
+        <Input aria-label="สิ่งที่อยากทำ" value={wishes} onChange={(e) => setWishes(e.target.value)} placeholder="สิ่งที่อยากทำ" />
+        <Button type="submit" variant="secondary">{saved ? "บันทึกแล้ว" : "บันทึก"}</Button>
+      </Card>
+    </form>
+  );
+}
