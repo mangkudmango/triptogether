@@ -60,6 +60,7 @@ async function addSamples(username: string) {
       ...sample,
       id: newId() + newId(),
       memberUsernames: [username],
+      expenses: [],
       preferences: { [username]: sample.preferences[username] },
       days: sample.days.map((d) => ({ ...d, votes: [] })),
     }, username);

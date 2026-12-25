@@ -8,6 +8,7 @@ import { Header } from "@/components/trip-screen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { repo } from "@/lib/data";
+import { DEMO_NAMES, demoTrips } from "@/lib/data/demo-trips";
 import { signOut } from "@/lib/session";
 import { applyTheme, savedTheme, THEMES, type ThemeName } from "@/lib/theme";
 import type { Trip } from "@/lib/types";
@@ -21,6 +22,17 @@ function Settings({ username }: { username: string }) {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [theme, setTheme] = useState<ThemeName>(savedTheme);
   useEffect(() => { repo.listTrips(username).then(setTrips); }, [username]);
+  const [demo, setDemo] = useState<"idle" | "busy" | "failed">("idle");
+  const hasDemo = trips.some((t) => DEMO_NAMES.includes(t.name));
+  async function addDemo() {
+    setDemo("busy");
+    try {
+      for (const trip of demoTrips(username)) await repo.createTrip(trip, username);
+      router.push("/");
+    } catch {
+      setDemo("failed");
+    }
+  }
   const friends = [...new Set(trips.flatMap((t) => t.memberUsernames))].filter((m) => m !== username);
   return (
     <>
@@ -41,6 +53,8 @@ function Settings({ username }: { username: string }) {
               ))}
             </span></div>
           </Card>
+          <Button variant="secondary" disabled={hasDemo || demo === "busy"} onClick={addDemo}>{hasDemo ? "มีทริปตัวอย่างพรีเซนต์แล้ว" : demo === "busy" ? "กำลังเพิ่ม…" : "เพิ่มทริปตัวอย่างสำหรับพรีเซนต์ (3 ทริป)"}</Button>
+          {demo === "failed" && <p role="alert" className="text-sm text-destructive">เพิ่มไม่สำเร็จ รีเฟรชแล้วลองอีกครั้ง</p>}
           <Button variant="outline" className="text-destructive" onClick={async () => { await signOut(); router.replace("/login"); }}>ออกจากระบบ</Button>
         </main>
       </div>
