@@ -44,6 +44,15 @@ export interface ChecklistItem {
   assignee?: Username;
 }
 
+export interface Expense {
+  id: string;
+  kind: "flight" | "stay" | "other";
+  title: string;
+  amount: number; // บาท ยอดรวมทั้งกลุ่ม
+  paidBy: Username | null; // null = ยังไม่ได้จ่าย
+  sharedBy: Username[];
+}
+
 export interface Trip {
   id: string;
   name: string;
@@ -55,6 +64,7 @@ export interface Trip {
   preferences: Record<Username, Preference>;
   days: DayPlan[];
   checklist: ChecklistItem[];
+  expenses?: Expense[];
   inviteCode?: string; // ใครมีลิงก์ที่มีรหัสนี้ เข้าร่วมทริปได้
   planNote?: string; // มีค่าเมื่อแผนเป็นตัวอย่าง ไม่ได้มาจาก AI
   createdAt: string;
