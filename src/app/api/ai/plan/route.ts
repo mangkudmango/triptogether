@@ -37,36 +37,49 @@ function parsePlan(text: string): DayPlan[] {
   return days;
 }
 
-/** ใช้ Gemini ถ้ามี key ของ Gemini ไม่งั้นใช้ Anthropic แล้วคืนข้อความคำตอบ */
-async function askAi(prompt: string): Promise<string> {
+/** ใช้ Gemini ถ้ามี key ของ Gemini ไม่งั้นใช้ Anthropic แล้วคืนแผนที่อ่านได้ */
+async function askAi(prompt: string): Promise<DayPlan[]> {
   const { GEMINI_API_KEY, ANTHROPIC_API_KEY, AI_MODEL } = process.env;
-  const signal = AbortSignal.timeout(55_000);
+  const deadline = Date.now() + 55_000;
 
   if (GEMINI_API_KEY) {
     const base = process.env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com";
-    // รุ่นหลักไม่ว่าง (503/429) ให้ลองรุ่นสำรองที่ใช้ฟรีได้เหมือนกัน
+    // รุ่นหลักไม่ว่าง ช้า หรือตอบผิดรูปแบบ ให้ลองรุ่นสำรองที่ใช้ฟรีได้เหมือนกัน
     const models = [...new Set([process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])];
     const body = JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { responseMimeType: "application/json" },
     });
-    let res!: Response;
-    for (const model of models) {
-      res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "x-goog-api-key": GEMINI_API_KEY, "content-type": "application/json" },
-        body,
-        signal,
-      });
-      if (res.ok || ![404, 429, 500, 503].includes(res.status)) break;
-      console.warn(`Gemini ${model}: ${res.status}`);
+    let failure: unknown;
+    for (const [i, model] of models.entries()) {
+      const left = deadline - Date.now();
+      if (left < 3_000) break;
+      try {
+        // รุ่นที่ไม่ใช่ตัวสุดท้ายรอได้ไม่เกิน 30 วินาที จะได้เหลือเวลาให้ตัวสำรอง
+        const res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "x-goog-api-key": GEMINI_API_KEY, "content-type": "application/json" },
+          body,
+          signal: AbortSignal.timeout(i === models.length - 1 ? left : Math.min(left, 30_000)),
+        });
+        if (!res.ok) {
+          failure = new Error(`AI ${res.status}`);
+          console.warn(`Gemini ${model}: ${res.status}`);
+          if ([404, 429, 500, 503].includes(res.status)) continue;
+          break;
+        }
+        const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+        return parsePlan((data.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join(""));
+      } catch (error) {
+        failure = error;
+        console.warn(`Gemini ${model}:`, error);
+      }
     }
-    if (!res.ok) throw new Error(`AI ${res.status}`);
-    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
-    return (data.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+    throw failure;
   }
 
+  const signal = AbortSignal.timeout(55_000);
   const res = await fetch(`${process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com"}/v1/messages`, {
     method: "POST",
     headers: { "x-api-key": ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -75,7 +88,7 @@ async function askAi(prompt: string): Promise<string> {
   });
   if (!res.ok) throw new Error(`AI ${res.status}`);
   const data = (await res.json()) as { content: { type: string; text?: string }[] };
-  return data.content.filter((c) => c.type === "text").map((c) => c.text).join("");
+  return parsePlan(data.content.filter((c) => c.type === "text").map((c) => c.text).join(""));
 }
 
 export async function POST(request: Request) {
@@ -100,7 +113,7 @@ export async function POST(request: Request) {
       styles: (body.styles ?? []).slice(0, 10),
       wishes: String(body.wishes ?? "").slice(0, 500),
     };
-    return Response.json({ source: "ai", days: parsePlan(await askAi(JSON.stringify(brief))) });
+    return Response.json({ source: "ai", days: await askAi(JSON.stringify(brief)) });
   } catch (error) {
     console.error(error);
     return sample(`เรียก AI ไม่สำเร็จ${error instanceof Error && error.message.startsWith("AI ") ? ` (${error.message})` : ""}`);

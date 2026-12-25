@@ -73,8 +73,8 @@ function NewTrip({ username }: { username: string }) {
       <div className="flex-1">
         <Header title="สร้างทริปใหม่" back="/" />
         <form onSubmit={submit} noValidate className="flex flex-col gap-3 px-5 pb-6">
-          <label htmlFor="name" className={label}>ชื่อทริป</label>
-          <Input {...bind("name")} placeholder="เช่น ทริปอิตาลี" />
+          <label htmlFor="name" className={label}>ตั้งชื่อทริป (ชื่ออะไรก็ได้)</label>
+          <Input {...bind("name")} placeholder="เช่น ทริปสุดสัปดาห์, เที่ยวกับแก๊งเพื่อน" />
           <label htmlFor="destination" className={label}>ไปเที่ยวที่ไหน</label>
           <Input {...bind("destination")} placeholder="ชื่อเมืองหรือประเทศ เช่น ฉงชิ่ง, ญี่ปุ่น" />
           <span className={label}>วันเดินทาง</span>
