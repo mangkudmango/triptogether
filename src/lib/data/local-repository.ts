@@ -22,29 +22,38 @@ function write(db: Db) {
   window.localStorage.setItem(KEY, JSON.stringify(db));
 }
 
+export async function registerLocalUser(username: Username) {
+  // ครั้งแรกของเบราว์เซอร์นี้: ใส่ทริปตัวอย่างให้คนแรกที่เข้าใช้
+  const db = read() ?? { users: [], trips: sampleTrips(username) };
+  const sampleMembers = db.trips.flatMap((t) => t.memberUsernames);
+  db.users = [...new Set([...db.users, ...sampleMembers, username])];
+  write(db);
+}
+
 export const localRepository: TripRepository = {
-  async registerUser(username) {
-    // ครั้งแรกของเบราว์เซอร์นี้: ใส่ทริปตัวอย่างให้คนแรกที่เข้าใช้
-    const db = read() ?? { users: [], trips: sampleTrips(username) };
-    const sampleMembers = db.trips.flatMap((t) => t.memberUsernames);
-    db.users = [...new Set([...db.users, ...sampleMembers, username])];
-    write(db);
-  },
-  async listUsers() {
-    return read()?.users ?? [];
+  async userExists(username) {
+    return read()?.users.includes(username) ?? false;
   },
   async listTrips(username) {
-    if (!read()) await localRepository.registerUser(username);
+    if (!read()) await registerLocalUser(username);
     return (read()?.trips ?? []).filter((t) => t.memberUsernames.includes(username));
   },
   async getTrip(id) {
     return read()?.trips.find((t) => t.id === id) ?? null;
   },
-  async saveTrip(trip, actor) {
+  async createTrip(trip, actor) {
     const db = read() ?? { users: [actor], trips: [] };
-    const existing = db.trips.find((t) => t.id === trip.id);
-    if (!canEditTrip(existing ?? trip, actor)) throw new Error("ไม่มีสิทธิ์แก้ไขทริปนี้");
-    db.trips = existing ? db.trips.map((t) => (t.id === trip.id ? trip : t)) : [...db.trips, trip];
+    if (!canEditTrip(trip, actor)) throw new Error("ไม่มีสิทธิ์สร้างทริปนี้");
+    db.trips = [...db.trips, trip];
     write(db);
+  },
+  async updateTrip(id, change, actor) {
+    const db = read();
+    const existing = db?.trips.find((t) => t.id === id);
+    if (!db || !existing || !canEditTrip(existing, actor)) throw new Error("ไม่มีสิทธิ์แก้ไขทริปนี้");
+    const next = change(existing);
+    db.trips = db.trips.map((t) => (t.id === id ? next : t));
+    write(db);
+    return next;
   },
 };

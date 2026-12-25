@@ -9,25 +9,42 @@ export function useTrip(id: string, username: string) {
   const [trip, setTrip] = useState<Trip | null | undefined>(undefined);
   const [error, setError] = useState("");
   const latest = useRef<Trip | null>(null);
+  const pending = useRef(0);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+
+  function show(t: Trip | null) {
+    latest.current = t;
+    setTrip(t);
+  }
 
   useEffect(() => {
-    repo.getTrip(id).then((t) => {
-      latest.current = t;
-      setTrip(t);
-    });
+    // โหลดใหม่เมื่อกลับมาที่หน้าจอ จะได้เห็นสิ่งที่เพื่อนแก้
+    const load = () =>
+      repo.getTrip(id).then(
+        (t) => { if (!pending.current) { show(t); setError(""); } },
+        () => setError("โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า"),
+      );
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
   }, [id]);
 
-  async function update(change: (t: Trip) => Trip) {
+  function update(change: (t: Trip) => Trip) {
     if (!latest.current) return;
-    const next = change(latest.current);
-    latest.current = next;
-    setTrip(next);
-    try {
-      await repo.saveTrip(next, username);
-      setError("");
-    } catch {
-      setError("บันทึกไม่สำเร็จ");
-    }
+    show(change(latest.current));
+    pending.current++;
+    // บันทึกทีละรายการตามลำดับที่กด
+    queue.current = queue.current.then(async () => {
+      try {
+        const saved = await repo.updateTrip(id, change, username);
+        if (--pending.current === 0) show(saved);
+        setError("");
+      } catch {
+        pending.current--;
+        setError("บันทึกไม่สำเร็จ");
+        show(await repo.getTrip(id).catch(() => latest.current));
+      }
+    });
   }
 
   return { trip, update, error, canEdit: !!trip && canEditTrip(trip, username) };

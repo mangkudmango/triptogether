@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { repo } from "@/lib/data";
-import { signIn, USERNAME_PATTERN } from "@/lib/session";
+import { needsPassword, signIn, USERNAME_PATTERN } from "@/lib/session";
 
 export default function LoginPage() {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState("");
+  const [isNew, setIsNew] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -21,15 +22,19 @@ export default function LoginPage() {
       setError("ใช้ a–z, 0–9, _ หรือ . ความยาว 2–20 ตัว");
       return;
     }
+    if (needsPassword && password.length < 6) {
+      setError("รหัสผ่านอย่างน้อย 6 ตัว");
+      return;
+    }
     setBusy(true);
     try {
-      await repo.registerUser(username);
-      signIn(username);
-      router.replace("/");
+      const message = await signIn(username, password, isNew);
+      if (!message) return router.replace("/");
+      setError(message);
     } catch {
-      setError("บันทึกข้อมูลในเบราว์เซอร์ไม่ได้ ลองปิดโหมดส่วนตัวแล้วเข้าใหม่");
-      setBusy(false);
+      setError("เข้าใช้งานไม่ได้ เช็กอินเทอร์เน็ต หรือปิดโหมดส่วนตัวแล้วลองใหม่");
     }
+    setBusy(false);
   }
 
   return (
@@ -50,10 +55,22 @@ export default function LoginPage() {
           aria-invalid={!!error}
           aria-describedby={error ? "username-error" : undefined}
         />
+        {needsPassword && (
+          <>
+            <label htmlFor="password" className="text-xs font-semibold text-muted-foreground">รหัสผ่าน</label>
+            <Input id="password" type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} autoComplete={isNew ? "new-password" : "current-password"} />
+          </>
+        )}
         {error && <p id="username-error" role="alert" className="text-xs text-destructive">{error}</p>}
-        <Button type="submit" disabled={busy} className="mt-1">เข้าใช้งาน</Button>
+        <Button type="submit" disabled={busy} className="mt-1">{needsPassword && isNew ? "สมัครสมาชิก" : "เข้าใช้งาน"}</Button>
       </form>
-      <p className="mt-4 text-center text-xs text-muted-foreground">ยังไม่มีบัญชี? พิมพ์ชื่อที่ต้องการแล้วเข้าได้เลย</p>
+      {needsPassword ? (
+        <button type="button" onClick={() => { setIsNew(!isNew); setError(""); }} className="mt-4 py-2 text-center text-xs font-semibold text-primary">
+          {isNew ? "มีบัญชีแล้ว? เข้าสู่ระบบ" : "ยังไม่มีบัญชี? สมัครสมาชิก"}
+        </button>
+      ) : (
+        <p className="mt-4 text-center text-xs text-muted-foreground">ยังไม่มีบัญชี? พิมพ์ชื่อที่ต้องการแล้วเข้าได้เลย</p>
+      )}
     </main>
   );
 }

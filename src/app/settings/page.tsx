@@ -41,7 +41,7 @@ function Settings({ username }: { username: string }) {
               ))}
             </span></div>
           </Card>
-          <Button variant="outline" className="text-destructive" onClick={() => { signOut(); router.replace("/login"); }}>ออกจากระบบ</Button>
+          <Button variant="outline" className="text-destructive" onClick={async () => { await signOut(); router.replace("/login"); }}>ออกจากระบบ</Button>
         </main>
       </div>
       <BottomNav />

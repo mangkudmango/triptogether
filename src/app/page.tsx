@@ -16,8 +16,10 @@ export default function HomePage() {
 function Home({ username }: { username: string }) {
   const [trips, setTrips] = useState<Trip[] | null>(null);
 
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
-    repo.listTrips(username).then(setTrips);
+    repo.listTrips(username).then(setTrips, () => setFailed(true));
   }, [username]);
 
   return (
@@ -32,7 +34,7 @@ function Home({ username }: { username: string }) {
         </Link>
       </header>
       <main className="flex flex-1 flex-col gap-3.5 px-5 pb-5">
-        {trips === null && <p className="text-sm text-muted-foreground">กำลังโหลด…</p>}
+        {trips === null && <p className="text-sm text-muted-foreground">{failed ? "โหลดทริปไม่สำเร็จ ลองรีเฟรชหน้า" : "กำลังโหลด…"}</p>}
         {trips?.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">ยังไม่มีทริป เริ่มสร้างทริปแรกกันเลย</p>}
         {trips?.map((trip, i) => <TripCard key={trip.id} trip={trip} tone={i % 3} />)}
         <Button asChild variant="dashed"><Link href="/trips/new">+ สร้างทริปใหม่</Link></Button>

@@ -43,7 +43,7 @@ export default function Page() {
                   </Card>
                 </section>
               ))}
-              {canEdit && <Add add={(group, text) => set((l) => [...l, { id: newId(), group, text, done: false }])} />}
+              {canEdit && <Add add={(group, text) => { const id = newId(); set((l) => [...l, { id, group, text, done: false }]); }} />}
             </main>
           </>
         );

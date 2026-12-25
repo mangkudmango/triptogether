@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { repo } from "@/lib/data";
 import { thb } from "@/lib/format";
+import { needsPassword } from "@/lib/session";
 import { isApproved } from "@/lib/trip";
 import type { Preference, Trip } from "@/lib/types";
 
@@ -19,7 +20,7 @@ export default function Page() {
         <>
           <Header title="สมาชิก & โหวต" back={`/trips/${trip.id}`} />
           <main className="flex flex-col gap-4 px-5 pb-6">
-            {canEdit && <Invite trip={trip} add={(name) => update((t) => ({ ...t, memberUsernames: [...t.memberUsernames, name] }))} />}
+            {canEdit && <Invite trip={trip} add={(name) => update((t) => ({ ...t, memberUsernames: [...new Set([...t.memberUsernames, name])] }))} />}
             <section>
               <h2 className="mb-1 text-xs font-bold text-muted-foreground">สมาชิกในทริป ({trip.memberUsernames.length})</h2>
               <Card className="divide-y px-4">
@@ -66,7 +67,9 @@ function Invite({ trip, add }: { trip: Trip; add: (name: string) => void }) {
     e.preventDefault();
     const n = name.trim().toLowerCase();
     if (trip.memberUsernames.includes(n)) return setMessage("อยู่ในทริปแล้ว");
-    if (!(await repo.listUsers()).includes(n)) return setMessage("ยังไม่มี username นี้ ให้เพื่อนเข้าใช้งานในเครื่องนี้ก่อน");
+    const found = await repo.userExists(n).catch(() => null);
+    if (found === null) return setMessage("เช็กชื่อไม่สำเร็จ ลองอีกครั้ง");
+    if (!found) return setMessage(needsPassword ? "ยังไม่มี username นี้ ให้เพื่อนสมัครก่อน" : "ยังไม่มี username นี้ ให้เพื่อนเข้าใช้งานในเครื่องนี้ก่อน");
     add(n);
     setName("");
     setMessage(`เพิ่ม ${n} แล้ว`);

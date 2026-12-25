@@ -45,8 +45,8 @@ function NewTrip({ username }: { username: string }) {
       });
       if (!res.ok) throw new Error();
       const plan = (await res.json()) as { source: string; reason?: string; days: DayPlan[] };
-      const id = newId();
-      await repo.saveTrip({
+      const id = newId() + newId();
+      await repo.createTrip({
         id,
         name: form.name.trim(),
         destination: form.destination.trim(),
