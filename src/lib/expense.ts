@@ -2,8 +2,13 @@ import type { Expense, Trip, Username } from "@/lib/types";
 
 export const KINDS = { flight: "ตั๋วบิน (ไป-กลับ)", stay: "ที่พัก", other: "อื่น ๆ" } as const;
 
-export const sumOf = (trip: Trip, kind: Expense["kind"]) =>
-  (trip.expenses ?? []).filter((e) => e.kind === kind).reduce((s, e) => s + e.amount, 0);
+/** ส่วนที่ user ต้องออกเอง ระบุ kind เพื่อดูเฉพาะหมวด */
+export const myShare = (trip: Trip, user: Username, kind?: Expense["kind"]) =>
+  Math.round(
+    (trip.expenses ?? [])
+      .filter((e) => (!kind || e.kind === kind) && e.sharedBy.includes(user))
+      .reduce((s, e) => s + e.amount / e.sharedBy.length, 0) * 100,
+  ) / 100;
 
 export interface Transfer {
   from: Username;

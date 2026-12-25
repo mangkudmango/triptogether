@@ -7,21 +7,23 @@ import { DeleteTrip } from "@/components/delete-trip";
 import { Header, TripScreen } from "@/components/trip-screen";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { sumOf } from "@/lib/expense";
+import { myShare } from "@/lib/expense";
 import { price, thb, tripDateRange } from "@/lib/format";
 import { shareLink } from "@/lib/share";
-import { budgetTotal, dayCost, DAY_COLORS, isApproved, newId, plannedTotal, removeDay } from "@/lib/trip";
+import { budgetTotal, dayCost, DAY_COLORS, isApproved, newId, removeDay } from "@/lib/trip";
 
 export default function Page() {
   return (
     <TripScreen>
       {({ trip, update, canEdit, username }) => {
-        const budget = budgetTotal(trip);
-        const activities = plannedTotal(trip);
-        const flight = sumOf(trip, "flight");
-        const stay = sumOf(trip, "stay");
+        // ตัวเลขในการ์ดเป็นของผู้ใช้คนเดียว (ต่อคน)
+        const average = budgetTotal(trip);
+        const budget = trip.preferences[username]?.budgetThb || (average && Math.round(average / trip.memberUsernames.length));
+        const activities = trip.days.reduce((s, d) => s + dayCost(d), 0);
+        const flight = myShare(trip, username, "flight");
+        const stay = myShare(trip, username, "stay");
         // ค่าใช้จ่าย "อื่น ๆ" ไม่บวกเพิ่ม เพราะอาจซ้ำกับราคากิจกรรมในแผน
-        const planned = activities + flight + stay;
+        const planned = Math.round((activities + flight + stay) * 100) / 100;
         const approved = trip.days.filter((d) => isApproved(trip, d)).length;
         return (
           <>
@@ -34,8 +36,8 @@ export default function Page() {
                   <Link href={`/trips/${trip.id}/members`} className="rounded-full bg-secondary px-3 py-1.5 font-semibold whitespace-nowrap text-secondary-foreground">+ ชวนเพื่อน · {trip.memberUsernames.length} คน</Link>
                 </div>
                 <div className="mt-3 flex items-end justify-between text-xs text-muted-foreground">
-                  <div>ค่าทริปโดยประมาณ (ทั้งกลุ่ม)<div className="text-lg font-extrabold text-destructive">{thb(planned)}</div></div>
-                  <div className="text-right">งบรวม<div className="text-2xl font-extrabold text-foreground">{budget ? thb(budget) : "ยังไม่ระบุ"}</div></div>
+                  <div>ค่าทริปของฉัน (ต่อคน)<div className="text-lg font-extrabold text-destructive">{thb(planned)}</div></div>
+                  <div className="text-right">งบต่อคน<div className="text-2xl font-extrabold text-foreground">{budget ? thb(budget) : "ยังไม่ระบุ"}</div></div>
                 </div>
                 {budget && <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${Math.min(100, (planned / budget) * 100)}%` }} /></div>}
                 {budget && planned > budget && <p className="mt-2 text-xs text-destructive">เกินงบ {thb(planned - budget)}</p>}
@@ -44,7 +46,7 @@ export default function Page() {
                   <dt>ตั๋วบิน</dt><dd className="text-right">{flight ? thb(flight) : "ยังไม่ใส่"}</dd>
                   <dt>ที่พัก</dt><dd className="text-right">{stay ? thb(stay) : "ยังไม่ใส่"}</dd>
                 </dl>
-                <Link href={`/trips/${trip.id}/expenses`} className="mt-3 block rounded-xl bg-secondary p-3 text-center text-sm font-bold text-secondary-foreground">ใส่ค่าตั๋ว ที่พัก และหารค่าใช้จ่าย ›</Link>
+                <Link href={`/trips/${trip.id}/expenses`} className="mt-3 block rounded-xl bg-secondary p-3 text-center text-sm font-bold text-secondary-foreground">จดค่าใช้จ่าย / หารกับเพื่อน ›</Link>
               </Card>
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold">แผนแต่ละวัน</h2>

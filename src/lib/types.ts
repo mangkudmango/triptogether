@@ -51,6 +51,7 @@ export interface Expense {
   amount: number; // บาท ยอดรวมทั้งกลุ่ม
   paidBy: Username | null; // null = ยังไม่ได้จ่าย
   sharedBy: Username[];
+  personal?: boolean; // จดของตัวเอง แอปแสดงให้เจ้าของเห็นคนเดียว
 }
 
 export interface Trip {
